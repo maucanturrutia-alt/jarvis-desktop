@@ -1,11 +1,11 @@
 {
   "name": "jarvis-desktop",
   "version": "1.0.0",
-  "description": "JARVIS — Asistente de voz siempre activo, isla flotante en top-center",
+  "description": "JARVIS Desktop Assistant",
   "main": "main.js",
   "scripts": {
     "start": "electron .",
-    "dev": "electron . --dev",
+    "dev": "electron .",
     "build": "electron-builder --win --x64",
     "build:portable": "electron-builder --win portable --x64",
     "dist": "electron-builder --win -p always"
@@ -43,14 +43,11 @@
       "license": "assets/license.txt",
       "installerIcon": "assets/icon.ico",
       "uninstallerIcon": "assets/icon.ico",
-      "installerHeaderIcon": "assets/icon.ico",
-     
+      "installerHeaderIcon": "assets/icon.ico"
     },
     "portable": {
       "artifactName": "JARVIS-${version}-portable.${ext}"
-    },
-    
-    
+    }
   },
   "devDependencies": {
     "electron": "^30.0.0",
