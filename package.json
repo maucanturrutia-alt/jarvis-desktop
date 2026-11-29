@@ -44,14 +44,13 @@
       "installerIcon": "assets/icon.ico",
       "uninstallerIcon": "assets/icon.ico",
       "installerHeaderIcon": "assets/icon.ico",
-      "include": "assets/installer.nsh"
+     
     },
     "portable": {
       "artifactName": "JARVIS-${version}-portable.${ext}"
     },
-    "extraResources": [
-      { "from": "assets/tone.js", "to": "tone.js" }
-    ]
+    
+    
   },
   "devDependencies": {
     "electron": "^30.0.0",
