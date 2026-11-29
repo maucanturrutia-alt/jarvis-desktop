@@ -22,20 +22,28 @@ jobs:
         with:
           node-version: '20'
 
-      - name: Verify project files
+      - name: Find project root and install
+        shell: pwsh
         run: |
-          dir
-          type package.json
-
-      - name: Install dependencies
-        run: npm install
+          $pkg = Get-ChildItem -Filter package.json -Recurse | Select-Object -First 1
+          if (-not $pkg) { Write-Error "package.json not found"; exit 1 }
+          Write-Host "Found package.json at: $($pkg.FullName)"
+          Set-Location $pkg.DirectoryName
+          npm install
 
       - name: Convert SVG to ICO
-        run: magick convert assets/icon.svg -define icon:auto-resize=256,128,64,48,32,16 assets/icon.ico
         shell: pwsh
+        run: |
+          $pkg = Get-ChildItem -Filter package.json -Recurse | Select-Object -First 1
+          Set-Location $pkg.DirectoryName
+          magick convert assets/icon.svg -define icon:auto-resize=256,128,64,48,32,16 assets/icon.ico
 
       - name: Build installer + portable
-        run: npm run dist
+        shell: pwsh
+        run: |
+          $pkg = Get-ChildItem -Filter package.json -Recurse | Select-Object -First 1
+          Set-Location $pkg.DirectoryName
+          npm run dist
 
       - name: Upload artifacts
         uses: actions/upload-artifact@v4
