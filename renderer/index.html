@@ -1,0 +1,1505 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>JARVIS</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+:root {
+  --void: #030508;
+  --void-elevated: #0A0E14;
+  --void-hover: #111820;
+  --fg: #E8EAF0;
+  --fg-muted: #6B7A8A;
+  --fg-dim: #3D4A5A;
+  --accent: #00D4AA;
+  --accent-dim: rgba(0,212,170,0.15);
+  --accent-glow: rgba(0,212,170,0.35);
+  --warn: #FF6B4A;
+  --warn-dim: rgba(255,107,74,0.15);
+  --ring-size: 80px;
+  --panel-w: 360px;
+  --transition: 240ms cubic-bezier(0.2, 0.8, 0.2, 1);
+  --ease-out: cubic-bezier(0.2, 0.8, 0.2, 1);
+  --ease-spring: cubic-bezier(0.34, 1.56, 0.64, 1);
+}
+*, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after { animation-duration: 0.01ms !important; transition-duration: 0.01ms !important; }
+}
+
+html, body { height: 100%; overflow: hidden; background: transparent; }
+body {
+  font-family: 'Space Grotesk', sans-serif;
+  font-size: 14px;
+  line-height: 1.55;
+  color: var(--fg);
+  -webkit-font-smoothing: antialiased;
+  -moz-osx-font-smoothing: grayscale;
+  -webkit-app-region: drag; /* Allow dragging the window */
+}
+.mono { font-family: 'JetBrains Mono', monospace; }
+
+/* ===== ROOT - Full height island ===== */
+#app {
+  height: 100%;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  padding-top: 8px;
+  -webkit-app-region: no-drag;
+}
+
+/* ===== ISLAND CONTAINER ===== */
+.island {
+  position: relative;
+  width: var(--panel-w);
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 0;
+}
+
+/* ===== RING / ORB - The "camera" element ===== */
+.jarvis-ring {
+  position: relative;
+  width: var(--ring-size);
+  height: var(--ring-size);
+  border-radius: 50%;
+  background:
+    radial-gradient(ellipse at 50% 35%, rgba(0,212,170,0.1) 0%, transparent 65%),
+    linear-gradient(180deg, var(--void-elevated) 0%, var(--void) 100%);
+  border: 1.5px solid rgba(0,212,170,0.2);
+  box-shadow:
+    0 0 0 1px rgba(0,212,170,0.08),
+    0 12px 40px rgba(3,5,8,0.7),
+    0 0 0 0 var(--accent-glow),
+    inset 0 1px 0 rgba(255,255,255,0.03);
+  cursor: pointer;
+  transition: transform var(--transition), box-shadow var(--transition), border-color var(--transition);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  overflow: visible;
+  z-index: 10;
+  -webkit-app-region: no-drag;
+}
+
+/* Mustache - Classic tattoo style */
+.mustache {
+  position: absolute;
+  top: 52%;
+  left: 50%;
+  transform: translate(-50%, -50%);
+  width: 42px;
+  height: 18px;
+  pointer-events: none;
+  z-index: 5;
+  filter: drop-shadow(0 1px 1px rgba(0,0,0,0.5));
+}
+.mustache svg {
+  width: 100%;
+  height: 100%;
+  transform-origin: center center;
+}
+.mustache path {
+  fill: var(--fg);
+  transition: fill var(--transition);
+}
+.jarvis-ring:hover .mustache path {
+  fill: var(--accent);
+}
+
+/* Ring states */
+.jarvis-ring.idle::before {
+  content: '';
+  position: absolute;
+  inset: 6px;
+  border-radius: 50%;
+  border: 2px solid transparent;
+  border-top-color: var(--accent);
+  border-right-color: var(--accent);
+  animation: ringSpin 4s linear infinite;
+  opacity: 0.5;
+}
+@keyframes ringSpin { to { transform: rotate(360deg); } }
+
+.jarvis-ring.listening::before {
+  content: '';
+  position: absolute;
+  inset: 4px;
+  border-radius: 50%;
+  border: 2.5px solid var(--accent);
+  animation: pulseRing 1.4s ease-out infinite;
+}
+@keyframes pulseRing {
+  0% { transform: scale(0.9); opacity: 1; border-width: 2.5px; }
+  100% { transform: scale(1.15); opacity: 0; border-width: 0; }
+}
+
+.jarvis-ring.speaking::before {
+  content: '';
+  position: absolute;
+  inset: 8px;
+  border-radius: 50%;
+  background: radial-gradient(circle at center, var(--accent) 0%, transparent 70%);
+  animation: speakWave 0.5s ease-in-out infinite alternate;
+  filter: blur(6px);
+}
+@keyframes speakWave {
+  0% { transform: scale(0.8); opacity: 0.5; }
+  100% { transform: scale(1.05); opacity: 1; }
+}
+
+.jarvis-ring.processing::before {
+  content: '';
+  position: absolute;
+  inset: 6px;
+  border-radius: 50%;
+  border: 2px solid transparent;
+  border-top-color: var(--warn);
+  border-bottom-color: var(--warn);
+  animation: ringSpin 0.8s linear infinite, pulseRing 1.5s ease-out infinite;
+}
+
+.jarvis-ring.muted::before {
+  content: '';
+  position: absolute;
+  width: 28px;
+  height: 3px;
+  background: var(--warn);
+  transform: rotate(45deg);
+  top: 50%;
+  left: 50%;
+  margin: -1.5px 0 0 -14px;
+  border-radius: 2px;
+}
+.jarvis-ring.muted::after {
+  content: '';
+  position: absolute;
+  width: 28px;
+  height: 3px;
+  background: var(--warn);
+  transform: rotate(-45deg);
+  top: 50%;
+  left: 50%;
+  margin: -1.5px 0 0 -14px;
+  border-radius: 2px;
+}
+
+/* Ring hover */
+.jarvis-ring:hover {
+  transform: scale(1.05);
+  border-color: rgba(0,212,170,0.4);
+  box-shadow:
+    0 0 0 1px rgba(0,212,170,0.15),
+    0 16px 48px rgba(3,5,8,0.8),
+    0 0 32px var(--accent-glow);
+}
+.jarvis-ring:focus-visible {
+  outline: none;
+  box-shadow: 0 0 0 3px var(--accent), 0 0 32px var(--accent-glow);
+}
+
+/* Core icon */
+.ring-core {
+  position: relative;
+  width: 36px;
+  height: 36px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  z-index: 3;
+}
+.ring-core svg { width: 32px; height: 32px; stroke: var(--accent); transition: stroke var(--transition), transform var(--transition); }
+.jarvis-ring:hover .ring-core svg { stroke: var(--fg); transform: scale(1.08); }
+.jarvis-ring.listening .ring-core svg { stroke: var(--accent); animation: corePulse 0.7s ease-in-out infinite; }
+@keyframes corePulse { 0%,100% { transform: scale(1); } 50% { transform: scale(1.15); } }
+.jarvis-ring.speaking .ring-core svg { animation: coreSpeak 0.12s linear infinite; transform-origin: center; }
+@keyframes coreSpeak {
+  0% { transform: scaleY(1); }
+  20% { transform: scaleY(0.5); }
+  40% { transform: scaleY(1.3); }
+  60% { transform: scaleY(0.7); }
+  80% { transform: scaleY(1.1); }
+  100% { transform: scaleY(1); }
+}
+
+/* Status pill under ring */
+.ring-status {
+  position: absolute;
+  bottom: -32px;
+  left: 50%;
+  transform: translateX(-50%) translateY(8px);
+  white-space: nowrap;
+  font-size: 10.5px;
+  font-weight: 500;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: var(--fg-muted);
+  opacity: 0;
+  padding: 4px 10px;
+  background: rgba(3,5,8,0.8);
+  border: 1px solid rgba(0,212,170,0.15);
+  border-radius: 20px;
+  backdrop-filter: blur(8px);
+  transition: opacity var(--transition), transform var(--transition);
+  pointer-events: none;
+  z-index: 1;
+}
+.jarvis-ring:hover .ring-status,
+.jarvis-ring.listening .ring-status,
+.jarvis-ring.speaking .ring-status {
+  opacity: 1;
+  transform: translateX(-50%) translateY(0);
+}
+
+/* ===== PANEL - Slides down from ring ===== */
+.panel-wrapper {
+  position: relative;
+  width: 100%;
+  max-width: var(--panel-w);
+  margin-top: -16px; /* Overlap with ring */
+  z-index: 5;
+  pointer-events: none;
+}
+
+.panel {
+  pointer-events: auto;
+  width: 100%;
+  background:
+    linear-gradient(180deg, rgba(10,14,20,0.98) 0%, rgba(3,5,8,0.99) 100%),
+    radial-gradient(ellipse at top center, rgba(0,212,170,0.04) 0%, transparent 60%);
+  border: 1px solid rgba(0,212,170,0.1);
+  border-radius: 18px;
+  box-shadow:
+    0 32px 80px rgba(0,0,0,0.6),
+    0 0 0 1px rgba(0,212,170,0.04),
+    inset 0 1px 0 rgba(255,255,255,0.02);
+  overflow: hidden;
+  display: flex;
+  flex-direction: column;
+  transform: translateY(-20px) scale(0.98);
+  opacity: 0;
+  visibility: hidden;
+  transition: opacity 200ms var(--ease-out), transform 280ms var(--ease-spring), visibility 0s linear 200ms;
+}
+.panel.open {
+  opacity: 1;
+  visibility: visible;
+  transform: translateY(0) scale(1);
+  transition-delay: 0s, 0s, 0s;
+}
+
+/* Panel header */
+.panel-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 14px 18px;
+  border-bottom: 1px solid rgba(0,212,170,0.07);
+  background: rgba(0,212,170,0.02);
+  -webkit-app-region: no-drag;
+}
+.panel-title {
+  font-weight: 600;
+  font-size: 13px;
+  letter-spacing: -0.01em;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+.panel-title::before {
+  content: '';
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+  background: var(--accent);
+  box-shadow: 0 0 10px var(--accent-glow);
+  animation: titlePulse 2s ease-in-out infinite;
+}
+@keyframes titlePulse { 0%,100% { opacity: 1; } 50% { opacity: 0.5; } }
+
+.panel-status {
+  display: flex; align-items: center; gap: 7px;
+  font-size: 11px; font-weight: 500; letter-spacing: 0.05em; text-transform: uppercase;
+  color: var(--fg-muted);
+}
+.status-indicator {
+  width: 7px; height: 7px; border-radius: 50%;
+  background: var(--fg-dim);
+  transition: background var(--transition), box-shadow var(--transition);
+}
+.status-indicator.active { background: var(--accent); box-shadow: 0 0 8px var(--accent-glow); }
+.status-indicator.listening { background: var(--accent); animation: statusBlink 1s ease-in-out infinite; }
+@keyframes statusBlink { 0%,100% { opacity: 1; } 50% { opacity: 0.3; } }
+.status-indicator.speaking { background: var(--accent); animation: statusSpeak 0.25s linear infinite; }
+@keyframes statusSpeak { 0% { transform: scale(1); } 50% { transform: scale(1.4); } 100% { transform: scale(1); } }
+
+.panel-actions { display: flex; gap: 5px; }
+.icon-btn {
+  width: 32px; height: 32px; border-radius: 9px;
+  border: 1px solid transparent; background: transparent;
+  color: var(--fg-muted); cursor: pointer;
+  display: flex; align-items: center; justify-content: center;
+  transition: all var(--transition);
+  -webkit-app-region: no-drag;
+}
+.icon-btn:hover { background: rgba(255,255,255,0.06); border-color: rgba(255,255,255,0.08); color: var(--fg); }
+.icon-btn:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+.icon-btn svg { width: 15px; height: 15px; }
+.icon-btn.active { background: var(--accent-dim); border-color: rgba(0,212,170,0.25); color: var(--accent); }
+
+/* Conversation */
+.panel-conversation {
+  flex: 1;
+  min-height: 180px;
+  max-height: 420px;
+  overflow-y: auto;
+  padding: 16px 18px;
+  display: flex;
+  flex-direction: column;
+  gap: 13px;
+}
+.msg {
+  display: flex;
+  gap: 10px;
+  animation: msgIn 0.35s var(--ease-out);
+  opacity: 0;
+  transform: translateY(12px);
+}
+@keyframes msgIn { to { opacity: 1; transform: translateY(0); } }
+.msg.user { flex-direction: row-reverse; }
+.msg-avatar {
+  width: 28px; height: 28px; border-radius: 50%; flex-shrink: 0;
+  display: flex; align-items: center; justify-content: center;
+  font-size: 10.5px; font-weight: 600; letter-spacing: -0.02em;
+}
+.msg.user .msg-avatar { background: var(--accent); color: var(--void); }
+.msg.assistant .msg-avatar { background: rgba(0,212,170,0.12); color: var(--accent); border: 1px solid rgba(0,212,170,0.18); }
+.msg-bubble {
+  max-width: 80%;
+  padding: 10px 13px;
+  border-radius: 13px;
+  font-size: 13px;
+  line-height: 1.55;
+  word-wrap: break-word;
+}
+.msg.user .msg-bubble {
+  background: var(--accent);
+  color: var(--void);
+  border-bottom-right-radius: 4px;
+}
+.msg.assistant .msg-bubble {
+  background: var(--void-elevated);
+  border: 1px solid rgba(255,255,255,0.03);
+  color: var(--fg);
+  border-bottom-left-radius: 4px;
+}
+.msg.system .msg-bubble {
+  max-width: 100%;
+  margin: 0 auto;
+  text-align: center;
+  background: var(--warn-dim);
+  border: 1px solid rgba(255,107,74,0.18);
+  color: var(--warn);
+  font-size: 11px;
+  padding: 8px 12px;
+  border-radius: 9px;
+}
+.msg-time {
+  font-size: 10px;
+  color: var(--fg-dim);
+  margin-top: 3px;
+  text-align: right;
+}
+.msg.user .msg-time { text-align: left; }
+
+/* Suggestions */
+.suggestions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 7px;
+  padding: 0 18px 12px;
+  pointer-events: auto;
+}
+.chip {
+  padding: 6px 13px;
+  border-radius: 20px;
+  border: 1px solid rgba(0,212,170,0.14);
+  background: rgba(0,212,170,0.05);
+  color: var(--accent);
+  font-size: 11px;
+  font-weight: 500;
+  cursor: pointer;
+  transition: all var(--transition);
+  -webkit-app-region: no-drag;
+}
+.chip:hover { background: var(--accent); color: var(--void); border-color: var(--accent); }
+.chip:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+
+/* Input area */
+.panel-input {
+  display: flex;
+  gap: 10px;
+  padding: 14px 18px;
+  border-top: 1px solid rgba(0,212,170,0.07);
+  background: rgba(0,0,0,0.18);
+}
+.input-wrapper { flex: 1; display: flex; gap: 8px; }
+.jarvis-input {
+  flex: 1;
+  background: var(--void);
+  border: 1px solid rgba(255,255,255,0.05);
+  border-radius: 10px;
+  padding: 11px 14px;
+  color: var(--fg);
+  font-family: inherit;
+  font-size: 13px;
+  outline: none;
+  transition: border-color var(--transition), box-shadow var(--transition);
+  -webkit-app-region: no-drag;
+}
+.jarvis-input::placeholder { color: var(--fg-dim); }
+.jarvis-input:focus { border-color: var(--accent); box-shadow: 0 0 0 3px var(--accent-dim); }
+.voice-btn {
+  width: 44px; height: 44px; border-radius: 10px; flex-shrink: 0;
+  border: 1px solid rgba(0,212,170,0.18);
+  background: var(--accent-dim);
+  color: var(--accent);
+  cursor: pointer;
+  display: flex; align-items: center; justify-content: center;
+  transition: all var(--transition);
+  -webkit-app-region: no-drag;
+}
+.voice-btn:hover { background: var(--accent); color: var(--void); border-color: var(--accent); }
+.voice-btn:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+.voice-btn.listening {
+  background: var(--accent); color: var(--void);
+  animation: voicePulse 1s ease-in-out infinite;
+  box-shadow: 0 0 20px var(--accent-glow);
+}
+@keyframes voicePulse { 0%,100% { box-shadow: 0 0 20px var(--accent-glow); } 50% { box-shadow: 0 0 32px var(--accent-glow), 0 0 0 4px var(--accent-dim); } }
+.voice-btn svg { width: 20px; height: 20px; }
+
+/* Settings Panel */
+.settings-overlay {
+  position: fixed;
+  inset: 0;
+  background: rgba(3,5,8,0.75);
+  backdrop-filter: blur(8px);
+  z-index: 100;
+  opacity: 0;
+  visibility: hidden;
+  transition: opacity var(--transition), visibility 0s linear var(--transition);
+  display: flex;
+  align-items: flex-start;
+  justify-content: flex-end;
+  padding: 16px;
+  pointer-events: none;
+}
+.settings-overlay.open { opacity: 1; visibility: visible; pointer-events: auto; transition-delay: 0s, 0s; }
+.settings-panel {
+  width: 320px;
+  max-height: 85vh;
+  background: linear-gradient(180deg, var(--void-elevated) 0%, var(--void) 100%);
+  border: 1px solid rgba(0,212,170,0.1);
+  border-radius: 16px;
+  box-shadow: 0 32px 80px rgba(0,0,0,0.6);
+  overflow: hidden;
+  transform: translateX(30px);
+  transition: transform 300ms var(--ease-spring);
+  display: flex;
+  flex-direction: column;
+}
+.settings-overlay.open .settings-panel { transform: translateX(0); }
+.settings-header { display: flex; align-items: center; justify-content: space-between; padding: 16px 18px; border-bottom: 1px solid rgba(0,212,170,0.07); }
+.settings-title { font-weight: 600; font-size: 14px; }
+.settings-body { flex: 1; padding: 16px 18px; overflow-y: auto; }
+.setting-row { display: flex; align-items: center; justify-content: space-between; padding: 14px 0; border-bottom: 1px solid rgba(255,255,255,0.025); }
+.setting-row:last-child { border-bottom: none; }
+.setting-info { display: flex; flex-direction: column; gap: 3px; }
+.setting-label { font-weight: 500; font-size: 13px; }
+.setting-desc { font-size: 11px; color: var(--fg-muted); }
+.toggle {
+  position: relative; width: 48px; height: 28px; border-radius: 14px;
+  background: rgba(255,255,255,0.07);
+  border: 1px solid rgba(255,255,255,0.09);
+  cursor: pointer; transition: all var(--transition);
+}
+.toggle.active { background: var(--accent); border-color: var(--accent); }
+.toggle::after {
+  content: ''; position: absolute; top: 3px; left: 3px;
+  width: 20px; height: 20px; border-radius: 50%;
+  background: var(--fg); box-shadow: 0 2px 6px rgba(0,0,0,0.3);
+  transition: transform var(--transition);
+}
+.toggle.active::after { transform: translateX(20px); }
+.voice-select {
+  flex: 1; max-width: 180px;
+  background: var(--void); border: 1px solid rgba(255,255,255,0.05);
+  border-radius: 8px; padding: 8px 12px; color: var(--fg);
+  font-family: inherit; font-size: 12px; outline: none;
+}
+.voice-select:focus { border-color: var(--accent); }
+
+/* Toast notifications */
+.toast-container {
+  position: fixed;
+  bottom: 20px;
+  right: 20px;
+  z-index: 200;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  pointer-events: none;
+}
+.toast {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 12px 16px;
+  background: var(--void-elevated);
+  border: 1px solid rgba(0,212,170,0.14);
+  border-radius: 10px;
+  box-shadow: 0 16px 40px rgba(0,0,0,0.5);
+  transform: translateX(120%);
+  transition: transform 300ms var(--ease-spring);
+}
+.toast.show { transform: translateX(0); }
+.toast-icon { width: 18px; height: 18px; color: var(--accent); flex-shrink: 0; }
+.toast-text { font-size: 12px; color: var(--fg); }
+
+/* Mic permission banner */
+.mic-banner {
+  position: fixed;
+  bottom: 20px;
+  left: 50%;
+  transform: translateX(-50%) translateY(100px);
+  z-index: 150;
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  padding: 14px 20px;
+  background: linear-gradient(180deg, var(--void-elevated) 0%, var(--void) 100%);
+  border: 1px solid rgba(255,107,74,0.3);
+  border-radius: 12px;
+  box-shadow: 0 20px 50px rgba(0,0,0,0.5);
+  transition: transform 400ms var(--ease-spring), opacity 300ms;
+  opacity: 0;
+  pointer-events: auto;
+}
+.mic-banner.show { transform: translateX(-50%) translateY(0); opacity: 1; }
+.mic-banner.hidden { display: none; }
+.mic-text { font-size: 13px; color: var(--fg); }
+.mic-text strong { color: var(--warn); }
+.mic-btn {
+  padding: 9px 18px;
+  border-radius: 8px;
+  border: none;
+  background: var(--warn);
+  color: var(--fg);
+  font-family: inherit;
+  font-size: 12px;
+  font-weight: 500;
+  cursor: pointer;
+  transition: background var(--transition);
+}
+.mic-btn:hover { background: #e85a3d; }
+.mic-btn:focus-visible { outline: 2px solid var(--warn); outline-offset: 2px; }
+.mic-btn.secondary { background: transparent; border: 1px solid rgba(255,255,255,0.15); color: var(--fg-muted); }
+.mic-btn.secondary:hover { border-color: rgba(255,255,255,0.3); color: var(--fg); }
+
+/* Scrollbar */
+.panel-conversation::-webkit-scrollbar,
+.settings-body::-webkit-scrollbar { width: 6px; }
+.panel-conversation::-webkit-scrollbar-track,
+.settings-body::-webkit-scrollbar-track { background: transparent; }
+.panel-conversation::-webkit-scrollbar-thumb,
+.settings-body::-webkit-scrollbar-thumb { background: rgba(0,212,170,0.15); border-radius: 3px; }
+.panel-conversation::-webkit-scrollbar-thumb:hover,
+.settings-body::-webkit-scrollbar-thumb:hover { background: rgba(0,212,170,0.3); }
+</style>
+</head>
+<body>
+<div id="app">
+  <div class="island">
+    <!-- RING - Always visible -->
+    <button class="jarvis-ring idle" id="jarvisRing" aria-label="Activar JARVIS" aria-expanded="false" aria-controls="jarvisPanel" tabindex="0">
+      <!-- Mustache - Classic tattoo style -->
+      <div class="mustache" aria-hidden="true">
+        <svg viewBox="0 0 42 18" fill="none" xmlns="http://www.w3.org/2000/svg">
+          <!-- Left handlebar -->
+          <path d="M2 9 C2 4, 10 2, 18 4 C20 5, 21 7, 21 9" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" fill="none"/>
+          <!-- Right handlebar -->
+          <path d="M40 9 C40 4, 32 2, 24 4 C22 5, 21 7, 21 9" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" fill="none"/>
+        </svg>
+      </div>
+      <!-- Core icon -->
+      <div class="ring-core">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+          <polygon points="20 3 5 3 3 9 3 15 5 21 20 21 22 15 22 9 20 3"></polygon>
+          <path d="M8 12h8M12 8v8"></path>
+        </svg>
+      </div>
+      <span class="ring-status" id="ringStatus">JARVIS listo</span>
+    </button>
+
+    <!-- PANEL WRAPPER -->
+    <div class="panel-wrapper">
+      <div class="panel" id="jarvisPanel" role="dialog" aria-label="Conversación con JARVIS">
+        <header class="panel-header">
+          <span class="panel-title">JARVIS</span>
+          <div class="panel-status">
+            <span class="status-indicator active" id="panelStatus"></span>
+            <span id="panelStatusText">En espera</span>
+          </div>
+          <div class="panel-actions">
+            <button class="icon-btn" id="settingsBtn" aria-label="Configuración" tabindex="0">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="3"></circle><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 0 1 0 2.83 2 2 0 0 1-2.83 0l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-2 2 2 2 0 0 1-2-2v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 0 1-2.83 0 2 2 0 0 1 0-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1-2-2 2 2 0 0 1 2-2h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 0 1 0-2.83 2 2 0 0 1 2.83 0l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 2-2 2 2 0 0 1 2 2v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 0 1 2.83 0 2 2 0 0 1 0 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 0 1 2 2 2 2 0 0 1-2 2h-.09a1.65 1.65 0 0 0-1.51 1z"></path></svg>
+            </button>
+            <button class="icon-btn" id="closePanelBtn" aria-label="Cerrar panel" tabindex="0">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><line x1="18" y1="6" x2="6" y2="18"></line><line x1="6" y1="6" x2="18" y2="18"></line></svg>
+            </button>
+          </div>
+        </header>
+
+        <div class="panel-conversation" id="conversation" role="log" aria-live="polite" aria-atomic="false"></div>
+
+        <div class="suggestions" id="suggestions" role="list" aria-label="Sugerencias rápidas"></div>
+
+        <div class="panel-input">
+          <div class="input-wrapper">
+            <input type="text" class="jarvis-input" id="jarvisInput" placeholder="Escribe o pulsa el micrófono…" autocomplete="off" autocorrect="off" autocapitalize="off" spellcheck="false" aria-label="Mensaje para JARVIS">
+            <button class="voice-btn" id="voiceBtn" aria-label="Hablar con JARVIS" tabindex="0">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 2a3 3 0 0 0-3 3v7a3 3 0 0 0 6 0V5a3 3 0 0 0-3-3z"></path><path d="M19 10v2a7 7 0 0 1-14 0v-2"></path><line x1="12" y1="19" x2="12" y2="22"></line></svg>
+            </button>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- Settings Overlay -->
+<div class="settings-overlay" id="settingsOverlay" role="dialog" aria-label="Configuración de JARVIS" aria-modal="true">
+  <div class="settings-panel">
+    <header class="settings-header">
+      <span class="settings-title">Configuración</span>
+      <button class="icon-btn" id="closeSettingsBtn" aria-label="Cerrar">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><line x1="18" y1="6" x2="6" y2="18"></line><line x1="6" y1="6" x2="18" y2="18"></line></svg>
+      </button>
+    </header>
+    <div class="settings-body">
+      <div class="setting-row">
+        <div class="setting-info">
+          <span class="setting-label">Voz siempre activa</span>
+          <span class="setting-desc">Escucha "JARVIS" en segundo plano</span>
+        </div>
+        <button class="toggle active" id="toggleWakeWord" aria-label="Activar escucha continua" role="switch" aria-checked="true"></button>
+      </div>
+      <div class="setting-row">
+        <div class="setting-info">
+          <span class="setting-label">Respuestas de voz</span>
+          <span class="setting-desc">JARVIS habla en voz alta</span>
+        </div>
+        <button class="toggle active" id="toggleVoice" aria-label="Activar síntesis de voz" role="switch" aria-checked="true"></button>
+      </div>
+      <div class="setting-row">
+        <div class="setting-info">
+          <span class="setting-label">Voz del sistema</span>
+          <span class="setting-desc">Selecciona voz para síntesis</span>
+        </div>
+        <select class="voice-select" id="voiceSelect" aria-label="Seleccionar voz">
+          <option value="">Voz por defecto del sistema</option>
+        </select>
+      </div>
+      <div class="setting-row">
+        <div class="setting-info">
+          <span class="setting-label">Idioma de reconocimiento</span>
+          <span class="setting-desc">Idioma para escuchar comandos</span>
+        </div>
+        <select class="voice-select" id="langSelect" aria-label="Seleccionar idioma">
+          <option value="es-ES">Español (España)</option>
+          <option value="es-MX">Español (México)</option>
+          <option value="en-US">English (US)</option>
+          <option value="en-GB">English (UK)</option>
+        </select>
+      </div>
+      <div class="setting-row">
+        <div class="setting-info">
+          <span class="setting-label">Panel automático</span>
+          <span class="setting-desc">Abrir panel al activar por voz</span>
+        </div>
+        <button class="toggle active" id="toggleAutoPanel" aria-label="Abrir panel automáticamente" role="switch" aria-checked="true"></button>
+      </div>
+      <div class="setting-row">
+        <div class="setting-info">
+          <span class="setting-label">Notificaciones escritorio</span>
+          <span class="setting-desc">Avisos cuando el panel está cerrado</span>
+        </div>
+        <button class="toggle" id="toggleNotifications" aria-label="Activar notificaciones" role="switch" aria-checked="false"></button>
+      </div>
+      <div class="setting-row">
+        <div class="setting-info">
+          <span class="setting-label">Iniciar minimizado</span>
+          <span class="setting-desc">Solo anillo al cargar</span>
+        </div>
+        <button class="toggle active" id="toggleMinimized" aria-label="Iniciar minimizado" role="switch" aria-checked="true"></button>
+      </div>
+      <div class="setting-row" style="border-top: 1px solid rgba(0,212,170,0.1); margin-top: 8px; padding-top: 16px;">
+        <button class="mic-btn" id="exportConvoBtn" style="width: 100%; justify-content: center; background: transparent; border-color: rgba(0,212,170,0.3); color: var(--accent);">Exportar conversación</button>
+      </div>
+      <div class="setting-row">
+        <button class="mic-btn" id="importConvoBtn" style="width: 100%; justify-content: center; background: transparent; border-color: rgba(0,212,170,0.3); color: var(--accent);">Importar conversación</button>
+      </div>
+      <div class="setting-row">
+        <button class="mic-btn" id="clearDataBtn" style="width: 100%; justify-content: center; background: transparent; border-color: rgba(255,107,74,0.3); color: var(--warn);">Borrar historial y preferencias</button>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- Mic Permission Banner -->
+<div class="mic-banner" id="micBanner" role="alert">
+  <span class="mic-text">JARVIS necesita permiso de <strong>micrófono</strong> para escucharte.</span>
+  <button class="mic-btn" id="grantMicBtn">Conceder micrófono</button>
+  <button class="mic-btn secondary" id="skipMicBtn">Solo texto</button>
+</div>
+
+<!-- Toast Container -->
+<div class="toast-container" id="toastContainer"></div>
+
+<script type="module">
+// ===== CONFIG & STATE =====
+const CONFIG_DEFAULTS = {
+  wakeWord: 'jarvis',
+  wakeWordAliases: ['jarvis', 'javis', 'yarvis', 'garvis'],
+  speechLang: 'es-ES',
+  voiceEnabled: true,
+  wakeWordEnabled: true,
+  autoPanel: true,
+  notificationsEnabled: false,
+  startMinimized: true,
+  voiceURI: null
+};
+
+let config = { ...CONFIG_DEFAULTS };
+const state = {
+  isOpen: false,
+  isListening: false,
+  isSpeaking: false,
+  isProcessing: false,
+  recognition: null,
+  synth: window.speechSynthesis,
+  voices: [],
+  selectedVoice: null,
+  conversation: [],
+  wakeWordTriggered: false,
+  wakeWordBuffer: '',
+  silenceTimer: null,
+  settingsOpen: false,
+  micPermissionGranted: false,
+  electronAPI: window.electronAPI || null
+};
+
+// ===== DOM =====
+const ring = document.getElementById('jarvisRing');
+const ringStatus = document.getElementById('ringStatus');
+const panel = document.getElementById('jarvisPanel');
+const conversation = document.getElementById('conversation');
+const suggestionsEl = document.getElementById('suggestions');
+const input = document.getElementById('jarvisInput');
+const voiceBtn = document.getElementById('voiceBtn');
+const panelStatus = document.getElementById('panelStatus');
+const panelStatusText = document.getElementById('panelStatusText');
+const settingsOverlay = document.getElementById('settingsOverlay');
+const micBanner = document.getElementById('micBanner');
+const toastContainer = document.getElementById('toastContainer');
+
+// ===== PERSISTENCE (localStorage fallback, but Electron handles real config) =====
+async function loadConfig() {
+  if (state.electronAPI) {
+    try {
+      const saved = await state.electronAPI.getConfig();
+      config = { ...CONFIG_DEFAULTS, ...saved };
+    } catch (e) {
+      console.warn('Electron config load failed, using localStorage');
+      loadLocalConfig();
+    }
+  } else {
+    loadLocalConfig();
+  }
+  applyConfigToUI();
+}
+
+function loadLocalConfig() {
+  try {
+    const saved = JSON.parse(localStorage.getItem('jarvis-config') || '{}');
+    config = { ...CONFIG_DEFAULTS, ...saved };
+  } catch {}
+}
+
+async function saveConfig() {
+  if (state.electronAPI) {
+    try { await state.electronAPI.setConfig(config); } catch (e) { console.warn('Electron config save failed'); }
+  } else {
+    try { localStorage.setItem('jarvis-config', JSON.stringify(config)); } catch {}
+  }
+}
+
+function loadConversation() {
+  try {
+    const saved = JSON.parse(localStorage.getItem('jarvis-conversation') || '[]');
+    state.conversation = saved.slice(-50);
+    renderConversation();
+  } catch {}
+}
+
+function saveConversation() {
+  try { localStorage.setItem('jarvis-conversation', JSON.stringify(state.conversation.slice(-50))); } catch {}
+}
+
+// ===== UI HELPERS =====
+function applyConfigToUI() {
+  document.getElementById('toggleWakeWord').classList.toggle('active', config.wakeWordEnabled);
+  document.getElementById('toggleWakeWord').setAttribute('aria-checked', config.wakeWordEnabled);
+  document.getElementById('toggleVoice').classList.toggle('active', config.voiceEnabled);
+  document.getElementById('toggleVoice').setAttribute('aria-checked', config.voiceEnabled);
+  document.getElementById('toggleAutoPanel').classList.toggle('active', config.autoPanel);
+  document.getElementById('toggleAutoPanel').setAttribute('aria-checked', config.autoPanel);
+  document.getElementById('toggleNotifications').classList.toggle('active', config.notificationsEnabled);
+  document.getElementById('toggleNotifications').setAttribute('aria-checked', config.notificationsEnabled);
+  document.getElementById('toggleMinimized').classList.toggle('active', config.startMinimized);
+  document.getElementById('toggleMinimized').setAttribute('aria-checked', config.startMinimized);
+  document.getElementById('langSelect').value = config.speechLang;
+  if (config.voiceURI) document.getElementById('voiceSelect').value = config.voiceURI;
+}
+
+function setRingState(stateName) {
+  ring.className = `jarvis-ring ${stateName}`;
+  const statuses = {
+    idle: 'JARVIS listo',
+    listening: 'Escuchando…',
+    speaking: 'Hablando…',
+    processing: 'Procesando…',
+    muted: 'Micrófono silenciado'
+  };
+  ringStatus.textContent = statuses[stateName] || statuses.idle;
+  ring.setAttribute('aria-label', statuses[stateName] || 'JARVIS');
+}
+
+function setPanelStatus(status) {
+  panelStatus.className = 'status-indicator ' + status;
+  const texts = { active: 'En espera', listening: 'Escuchando…', speaking: 'Hablando…', processing: 'Pensando…' };
+  panelStatusText.textContent = texts[status] || texts.active;
+}
+
+function updateRingIdle() {
+  if (state.isListening) setRingState('listening');
+  else if (state.isProcessing) setRingState('processing');
+  else if (config.wakeWordEnabled && state.micPermissionGranted) setRingState('idle');
+  else setRingState('muted');
+  if (!state.isListening && !state.isSpeaking) setPanelStatus('active');
+}
+
+function showToast(message, icon = 'check') {
+  const toast = document.createElement('div');
+  toast.className = 'toast';
+  const icons = {
+    check: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="20 6 9 17 4 12"></polyline></svg>',
+    mic: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 2a3 3 0 0 0-3 3v7a3 3 0 0 0 6 0V5a3 3 0 0 0-3-3z"></path><path d="M19 10v2a7 7 0 0 1-14 0v-2"></path></svg>',
+    settings: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="3"></circle><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 0 1 0 2.83 2 2 0 0 1-2.83 0l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-2 2 2 2 0 0 1-2-2v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 0 1-2.83 0 2 2 0 0 1 0-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1-2-2 2 2 0 0 1 2-2h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 0 1 0-2.83 2 2 0 0 1 2.83 0l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 2-2 2 2 0 0 1 2 2v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 0 1 2.83 0 2 2 0 0 1 0 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 0 1 2 2 2 2 0 0 1-2 2h-.09a1.65 1.65 0 0 0-1.51 1z"></path></svg>',
+    warn: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="10"></circle><line x1="12" y1="8" x2="12" y2="12"></line><line x1="12" y1="16" x2="12.01" y2="16"></line></svg>'
+  };
+  toast.innerHTML = `<span class="toast-icon">${icons[icon]}</span><span class="toast-text">${message}</span>`;
+  toastContainer.appendChild(toast);
+  requestAnimationFrame(() => toast.classList.add('show'));
+  setTimeout(() => { toast.classList.remove('show'); setTimeout(() => toast.remove(), 300); }, 4000);
+}
+
+// ===== CONVERSATION =====
+function addMessage(role, content, isSystem = false) {
+  const msg = { role, content, time: Date.now(), isSystem };
+  state.conversation.push(msg);
+  saveConversation();
+  renderConversation();
+  return msg;
+}
+
+function renderConversation() {
+  conversation.innerHTML = '';
+  state.conversation.forEach((msg, i) => {
+    const div = document.createElement('div');
+    div.className = `msg ${msg.role}${msg.isSystem ? ' system' : ''}`;
+    div.style.animationDelay = `${i * 30}ms`;
+    const avatar = msg.role === 'user' ? 'TÚ' : 'J';
+    const timeStr = new Date(msg.time).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' });
+    div.innerHTML = `
+      <div class="msg-avatar" aria-hidden="true">${avatar}</div>
+      <div class="msg-bubble">${escapeHtml(msg.content)}</div>
+      <div class="msg-time">${timeStr}</div>
+    `;
+    if (msg.role === 'user') div.style.flexDirection = 'row-reverse';
+    conversation.appendChild(div);
+  });
+  conversation.scrollTop = conversation.scrollHeight;
+}
+
+function escapeHtml(str) {
+  return str.replace(/[&<>"']/g, c => ({'&':'&','<':'<','>':'>','"':'"',"'":'''}[c]));
+}
+
+function renderSuggestions() {
+  const suggestions = [
+    '¿Qué hora es?',
+    'Abre configuración',
+    'Modo foco 25 min',
+    'Cuéntame un chiste',
+    '¿Cómo está el tiempo?',
+    'Repite lo último'
+  ];
+  suggestionsEl.innerHTML = suggestions.map(s => `<button class="chip" role="listitem" tabindex="0">${escapeHtml(s)}</button>`).join('');
+}
+
+// ===== SPEECH SYNTHESIS =====
+function loadVoices() {
+  state.voices = state.synth.getVoices();
+  const select = document.getElementById('voiceSelect');
+  const currentVal = select.value;
+  select.innerHTML = '<option value="">Voz por defecto del sistema</option>';
+  state.voices.filter(v => v.lang.startsWith(config.speechLang.split('-')[0])).forEach(v => {
+    const opt = document.createElement('option');
+    opt.value = v.voiceURI;
+    opt.textContent = `${v.name} (${v.lang})${v.default ? ' · predeterminada' : ''}`;
+    select.appendChild(opt);
+  });
+  if (config.voiceURI) {
+    state.selectedVoice = state.voices.find(v => v.voiceURI === config.voiceURI) || null;
+    select.value = config.voiceURI || '';
+  } else if (state.voices.length) {
+    state.selectedVoice = state.voices.find(v => v.default && v.lang.startsWith('es')) || state.voices[0];
+  }
+  // Restore if changed
+  if (currentVal && !config.voiceURI) select.value = currentVal;
+}
+if (window.speechSynthesis) {
+  window.speechSynthesis.onvoiceschanged = loadVoices;
+  loadVoices();
+}
+
+function speak(text) {
+  if (!config.voiceEnabled || !window.speechSynthesis) return Promise.resolve();
+  return new Promise(resolve => {
+    if (state.synth.speaking) state.synth.cancel();
+    const utter = new SpeechSynthesisUtterance(text);
+    utter.lang = config.speechLang;
+    utter.rate = 1.05;
+    utter.pitch = 1;
+    utter.volume = 0.95;
+    if (state.selectedVoice) utter.voice = state.selectedVoice;
+    utter.onend = resolve;
+    utter.onerror = resolve;
+    state.isSpeaking = true;
+    setRingState('speaking');
+    setPanelStatus('speaking');
+    voiceBtn.classList.add('listening'); // Reuse pulse animation
+    state.synth.speak(utter);
+  }).finally(() => {
+    state.isSpeaking = false;
+    voiceBtn.classList.remove('listening');
+    updateRingIdle();
+  });
+}
+
+// ===== SPEECH RECOGNITION - ROBUST =====
+function initRecognition() {
+  const Recognition = window.SpeechRecognition || window.webkitSpeechRecognition;
+  if (!Recognition) {
+    console.warn('SpeechRecognition not supported');
+    showToast('Reconocimiento de voz no disponible', 'warn');
+    return null;
+  }
+
+  const rec = new Recognition();
+  rec.continuous = true;
+  rec.interimResults = true;
+  rec.lang = config.speechLang;
+  rec.maxAlternatives = 1;
+
+  let finalTranscript = '';
+
+  rec.onresult = (e) => {
+    let interimTranscript = '';
+    for (let i = e.resultIndex; i < e.results.length; i++) {
+      const transcript = e.results[i][0].transcript;
+      if (e.results[i].isFinal) finalTranscript += transcript + ' ';
+      else interimTranscript += transcript;
+    }
+    const fullText = (finalTranscript + interimTranscript).trim().toLowerCase();
+    handleSpeechInput(fullText, e.results[e.results.length - 1].isFinal);
+  };
+
+  rec.onerror = (e) => {
+    if (e.error === 'no-speech') return;
+    console.warn('SpeechRecognition error:', e.error);
+    if (e.error === 'not-allowed' || e.error === 'service-not-allowed' || e.error === 'permission-denied') {
+      stopListening();
+      state.micPermissionGranted = false;
+      showToast('Permiso de micrófono denegado', 'warn');
+      micBanner.classList.remove('hidden');
+      micBanner.classList.add('show');
+      updateRingIdle();
+    } else if (e.error === 'network') {
+      showToast('Error de red en reconocimiento', 'warn');
+    }
+  };
+
+  rec.onend = () => {
+    if (state.isListening && config.wakeWordEnabled && state.micPermissionGranted) {
+      // Small delay before restart to avoid tight loop
+      setTimeout(() => {
+        if (state.isListening && config.wakeWordEnabled && state.micPermissionGranted) {
+          try { rec.start(); } catch {}
+        }
+      }, 300);
+    } else if (state.isListening && !config.wakeWordEnabled) {
+      // Manual listening mode ended
+      stopListening();
+    }
+  };
+
+  rec.onstart = () => {
+    state.micPermissionGranted = true;
+    micBanner.classList.remove('show');
+    setTimeout(() => micBanner.classList.add('hidden'), 300);
+  };
+
+  return rec;
+}
+
+function handleSpeechInput(text, isFinal) {
+  if (!text) return;
+
+  // Wake word detection
+  if (!state.wakeWordTriggered && config.wakeWordEnabled) {
+    const woke = config.wakeWordAliases.some(w => text.includes(w));
+    if (woke) {
+      state.wakeWordTriggered = true;
+      state.wakeWordBuffer = '';
+      playWakeSound();
+      showToast('JARVIS activado', 'mic');
+      if (config.autoPanel && !state.isOpen) togglePanel(true);
+      // Extract command after wake word
+      let cmd = text;
+      config.wakeWordAliases.forEach(w => { cmd = cmd.replace(w, ''); });
+      cmd = cmd.trim();
+      if (cmd && isFinal) processCommand(cmd);
+      return;
+    }
+    return;
+  }
+
+  // Already triggered - accumulate
+  if (isFinal) {
+    state.wakeWordBuffer += text + ' ';
+    clearTimeout(state.silenceTimer);
+    state.silenceTimer = setTimeout(() => {
+      const cmd = state.wakeWordBuffer.trim();
+      state.wakeWordBuffer = '';
+      state.wakeWordTriggered = false;
+      updateRingIdle();
+      if (cmd) processCommand(cmd);
+    }, 1800);
+  }
+}
+
+function playWakeSound() {
+  try {
+    const ctx = new (window.AudioContext || window.webkitAudioContext)();
+    const osc = ctx.createOscillator();
+    const gain = ctx.createGain();
+    osc.type = 'sine';
+    osc.frequency.setValueAtTime(880, ctx.currentTime);
+    osc.frequency.exponentialRampToValueAtTime(1320, ctx.currentTime + 0.1);
+    gain.gain.setValueAtTime(0.06, ctx.currentTime);
+    gain.gain.exponentialRampToValueAtTime(0.001, ctx.currentTime + 0.2);
+    osc.connect(gain).connect(ctx.destination);
+    osc.start();
+    osc.stop(ctx.currentTime + 0.25);
+  } catch {}
+}
+
+function startListening() {
+  if (state.isListening) return;
+  if (!state.recognition) state.recognition = initRecognition();
+  if (!state.recognition) return;
+
+  state.isListening = true;
+  state.wakeWordTriggered = false;
+  state.wakeWordBuffer = '';
+  finalTranscript = '';
+  setRingState('listening');
+  setPanelStatus('listening');
+  voiceBtn.classList.add('listening');
+  try { state.recognition.start(); } catch (e) { console.warn('Recognition start failed:', e); }
+}
+
+let finalTranscript = '';
+
+function stopListening() {
+  if (!state.isListening) return;
+  state.isListening = false;
+  clearTimeout(state.silenceTimer);
+  if (state.recognition) { try { state.recognition.stop(); } catch {} }
+  voiceBtn.classList.remove('listening');
+  finalTranscript = '';
+  updateRingIdle();
+}
+
+// ===== COMMANDS =====
+const commands = {
+  hora: () => `Son las ${new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })}.`,
+  fecha: () => `Hoy es ${new Date().toLocaleDateString([], { weekday: 'long', year: 'numeric', month: 'long', day: 'numeric' })}.`,
+  'abre configuración': () => { openSettings(); return 'Abriendo configuración.'; },
+  'cierra configuración': () => { closeSettings(); return 'Cerrando configuración.'; },
+  'abre panel': () => { togglePanel(true); return 'Panel abierto.'; },
+  'cierra panel': () => { togglePanel(false); return 'Panel cerrado.'; },
+  'modo foco': () => { showToast('Modo foco activado · 25 min', 'check'); return 'Modo foco activado. 25 minutos.'; },
+  'para de hablar': () => { if (state.synth.speaking) state.synth.cancel(); return 'De acuerdo.'; },
+  'repítelo': () => { const last = state.conversation.filter(m => m.role === 'assistant').pop(); if (last) speak(last.content); return 'Repitiendo.'; },
+  'borra historial': () => { state.conversation = []; saveConversation(); renderConversation(); return 'Historial borrado.'; },
+  'gracias': () => 'Para servirte.',
+  'chiste': () => {
+    const jokes = [
+      '¿Por qué los programadores prefieren el modo oscuro? Porque la luz atrae a los bugs.',
+      'Hay 10 tipos de personas: las que entienden binario y las que no.',
+      'Un SQL query entra en un bar, se acerca a dos mesas y pregunta: ¿Puedo unirme?',
+      'Mi código no tiene bugs, solo características no documentadas.',
+      '¿Cuántos programadores se necesitan para cambiar una bombilla? Ninguno, es un problema de hardware.'
+    ];
+    return jokes[Math.floor(Math.random() * jokes.length)];
+  },
+  'exportar conversación': async () => {
+    if (state.electronAPI) {
+      const result = await state.electronAPI.showSaveDialog();
+      if (!result.canceled) {
+        const fs = require('fs');
+        fs.writeFileSync(result.filePath, JSON.stringify(state.conversation, null, 2));
+        return `Conversación exportada a ${path.basename(result.filePath)}`;
+      }
+    }
+    // Fallback: download via blob
+    const blob = new Blob([JSON.stringify(state.conversation, null, 2)], { type: 'application/json' });
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement('a');
+    a.href = url;
+    a.download = `jarvis-conversation-${Date.now()}.json`;
+    a.click();
+    URL.revokeObjectURL(url);
+    return 'Conversación descargada.';
+  }
+};
+
+// Need path for export
+const path = { basename: (p) => p.split(/[\\/]/).pop() };
+
+async function processCommand(raw) {
+  const cmd = raw.toLowerCase().trim();
+  state.isProcessing = true;
+  setRingState('processing');
+  setPanelStatus('processing');
+
+  addMessage('user', raw);
+
+  let response = null;
+  for (const [key, fn] of Object.entries(commands)) {
+    if (cmd.includes(key)) {
+      response = await fn();
+      break;
+    }
+  }
+
+  if (!response) {
+    response = generateDefaultResponse(cmd);
+  }
+
+  addMessage('assistant', response);
+  if (config.voiceEnabled) await speak(response);
+  state.isProcessing = false;
+  updateRingIdle();
+}
+
+function generateDefaultResponse(cmd) {
+  if (cmd.includes('cómo') || cmd.includes('qué') || cmd.includes('por qué') || cmd.includes('explica')) {
+    return 'Esa es una buena pregunta. En una versión completa, me conectaría a un modelo de lenguaje (LLM) para darte una respuesta detallada. Por ahora, puedo ayudarte con la hora, fecha, configuración, modo foco, chistes y comandos básicos de voz.';
+  }
+  if (cmd.includes('hola') || cmd.includes('buenas') || cmd.includes('hey')) {
+    return 'Buenos días. JARVIS a tu servicio.';
+  }
+  if (cmd.includes('adiós') || cmd.includes('hasta') || cmd.includes('bye')) {
+    return 'Hasta luego. Estaré aquí si me necesitas.';
+  }
+  if (cmd.includes('quién eres') || cmd.includes('qué eres')) {
+    return 'Soy JARVIS, tu asistente de voz siempre activo. Vivo en la isla flotante arriba de tu pantalla, como una cámara que nunca duerme.';
+  }
+  const responses = [
+    'Entendido. ¿En qué más te ayudo?',
+    'Procesando esa solicitud…',
+    'No tengo esa capacidad aún, pero aprendo rápido.',
+    'Interesante. Dime más.',
+    'Hecho. ¿Algo más?',
+    'Entendido, señor.'
+  ];
+  return responses[Math.floor(Math.random() * responses.length)];
+}
+
+// ===== PANEL TOGGLE =====
+function togglePanel(open) {
+  if (typeof open !== 'boolean') open = !state.isOpen;
+  state.isOpen = open;
+  panel.classList.toggle('open', open);
+  ring.setAttribute('aria-expanded', open);
+  if (state.electronAPI) state.electronAPI.togglePanel(open);
+  if (open) {
+    input.focus();
+    renderSuggestions();
+  }
+}
+
+// ===== SETTINGS =====
+function openSettings() {
+  state.settingsOpen = true;
+  settingsOverlay.classList.add('open');
+  document.getElementById('closeSettingsBtn').focus();
+}
+function closeSettings() {
+  state.settingsOpen = false;
+  settingsOverlay.classList.remove('open');
+}
+
+// ===== MIC PERMISSION =====
+async function requestMicPermission() {
+  try {
+    // Request with specific constraints for better compatibility
+    const stream = await navigator.mediaDevices.getUserMedia({
+      audio: {
+        echoCancellation: true,
+        noiseSuppression: true,
+        autoGainControl: true,
+        sampleRate: 16000
+      }
+    });
+    // Stop the tracks immediately - we just needed permission
+    stream.getTracks().forEach(t => t.stop());
+    state.micPermissionGranted = true;
+    micBanner.classList.remove('show');
+    setTimeout(() => micBanner.classList.add('hidden'), 300);
+    startListening();
+    showToast('Micrófono activado · Escucha continua ON', 'mic');
+  } catch (e) {
+    console.error('Mic permission error:', e);
+    showToast('No se pudo acceder al micrófono', 'warn');
+    if (e.name === 'NotAllowedError' || e.name === 'PermissionDeniedError') {
+      micBanner.classList.remove('hidden');
+      micBanner.classList.add('show');
+    }
+  }
+}
+
+// ===== EVENT LISTENERS =====
+ring.addEventListener('click', (e) => {
+  if (state.isListening && !state.wakeWordTriggered) {
+    stopListening();
+  } else {
+    togglePanel();
+  }
+});
+
+ring.addEventListener('keydown', (e) => {
+  if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); togglePanel(); }
+});
+
+document.getElementById('closePanelBtn').addEventListener('click', () => togglePanel(false));
+document.getElementById('settingsBtn').addEventListener('click', openSettings);
+document.getElementById('closeSettingsBtn').addEventListener('click', closeSettings);
+settingsOverlay.addEventListener('click', (e) => { if (e.target === settingsOverlay) closeSettings(); });
+
+voiceBtn.addEventListener('click', () => {
+  if (state.isListening) stopListening();
+  else startListening();
+});
+
+input.addEventListener('keydown', (e) => {
+  if (e.key === 'Enter' && input.value.trim()) {
+    const text = input.value.trim();
+    input.value = '';
+    processCommand(text);
+  }
+  if (e.key === 'Escape') togglePanel(false);
+});
+
+suggestionsEl.addEventListener('click', (e) => {
+  const chip = e.target.closest('.chip');
+  if (chip) processCommand(chip.textContent);
+});
+
+// Settings toggles
+document.querySelectorAll('.toggle').forEach(btn => {
+  btn.addEventListener('click', () => {
+    const id = btn.id;
+    btn.classList.toggle('active');
+    const active = btn.classList.contains('active');
+    btn.setAttribute('aria-checked', active);
+    if (id === 'toggleWakeWord') { config.wakeWordEnabled = active; if (active && state.micPermissionGranted) startListening(); else stopListening(); }
+    else if (id === 'toggleVoice') config.voiceEnabled = active;
+    else if (id === 'toggleAutoPanel') config.autoPanel = active;
+    else if (id === 'toggleNotifications') config.notificationsEnabled = active;
+    else if (id === 'toggleMinimized') config.startMinimized = active;
+    saveConfig();
+  });
+});
+
+document.getElementById('voiceSelect').addEventListener('change', (e) => {
+  config.voiceURI = e.target.value || null;
+  state.selectedVoice = state.voices.find(v => v.voiceURI === config.voiceURI) || null;
+  saveConfig();
+});
+
+document.getElementById('langSelect').addEventListener('change', (e) => {
+  config.speechLang = e.target.value;
+  if (state.recognition) state.recognition.lang = config.speechLang;
+  loadVoices();
+  saveConfig();
+});
+
+document.getElementById('exportConvoBtn').addEventListener('click', () => processCommand('exportar conversación'));
+document.getElementById('importConvoBtn').addEventListener('click', async () => {
+  if (state.electronAPI) {
+    const result = await state.electronAPI.showOpenDialog();
+    if (!result.canceled) {
+      const fs = require('fs');
+      const data = JSON.parse(fs.readFileSync(result.filePaths[0], 'utf8'));
+      state.conversation = data.slice(-50);
+      saveConversation();
+      renderConversation();
+      showToast('Conversación importada', 'check');
+    }
+  } else {
+    const input = document.createElement('input');
+    input.type = 'file';
+    input.accept = '.json';
+    input.onchange = (e) => {
+      const file = e.target.files[0];
+      if (file) {
+        const reader = new FileReader();
+        reader.onload = () => {
+          try {
+            state.conversation = JSON.parse(reader.result).slice(-50);
+            saveConversation();
+            renderConversation();
+            showToast('Conversación importada', 'check');
+          } catch { showToast('Archivo inválido', 'warn'); }
+        };
+        reader.readAsText(file);
+      }
+    };
+    input.click();
+  }
+});
+
+document.getElementById('clearDataBtn').addEventListener('click', () => {
+  if (confirm('¿Borrar todo el historial y preferencias?')) {
+    localStorage.removeItem('jarvis-config');
+    localStorage.removeItem('jarvis-conversation');
+    if (state.electronAPI) state.electronAPI.setConfig(CONFIG_DEFAULTS);
+    location.reload();
+  }
+});
+
+document.getElementById('grantMicBtn').addEventListener('click', requestMicPermission);
+document.getElementById('skipMicBtn').addEventListener('click', () => {
+  micBanner.classList.remove('show');
+  setTimeout(() => micBanner.classList.add('hidden'), 300);
+  config.wakeWordEnabled = false;
+  saveConfig();
+  applyConfigToUI();
+  showToast('Modo solo texto activado', 'settings');
+});
+
+// Global hotkeys
+document.addEventListener('keydown', (e) => {
+  if ((e.metaKey || e.ctrlKey) && e.shiftKey && e.key === 'J') {
+    e.preventDefault();
+    togglePanel();
+  }
+  if (e.key === ' ' && document.activeElement === ring) {
+    e.preventDefault();
+    if (state.isListening) stopListening();
+    else startListening();
+  }
+  if (e.key === 'Escape') {
+    if (state.settingsOpen) closeSettings();
+    else if (state.isOpen) togglePanel(false);
+  }
+});
+
+// Electron panel state sync
+if (state.electronAPI) {
+  state.electronAPI.onPanelState((data) => {
+    state.isOpen = data.isOpen;
+    panel.classList.toggle('open', data.isOpen);
+    ring.setAttribute('aria-expanded', data.isOpen);
+  });
+}
+
+// ===== INIT =====
+async function init() {
+  await loadConfig();
+  loadConversation();
+  renderSuggestions();
+
+  // Start minimized or open
+  if (!config.startMinimized) {
+    togglePanel(true);
+  }
+
+  // Request mic permission if wake word enabled
+  if (config.wakeWordEnabled) {
+    // Check permission state
+    try {
+      const perm = await navigator.permissions.query({ name: 'microphone' });
+      if (perm.state === 'granted') {
+        startListening();
+      } else if (perm.state === 'prompt') {
+        micBanner.classList.remove('hidden');
+        micBanner.classList.add('show');
+      }
+      perm.onchange = () => {
+        if (perm.state === 'granted' && config.wakeWordEnabled) startListening();
+      };
+    } catch {
+      micBanner.classList.remove('hidden');
+      micBanner.classList.add('show');
+    }
+  } else {
+    setRingState('muted');
+  }
+
+  // Desktop notification permission
+  if (config.notificationsEnabled && 'Notification' in window && Notification.permission !== 'granted') {
+    Notification.requestPermission();
+  }
+
+  console.log('%cJARVIS ONLINE', 'color:#00D4AA;font-size:14px;font-weight:600;');
+  console.log('Hotkeys: Cmd+Shift+J (toggle) · Space en anillo (hablar) · Esc (cerrar)');
+  console.log('Electron:', !!state.electronAPI);
+}
+
+init();
+</script>
+</body>
+</html>
