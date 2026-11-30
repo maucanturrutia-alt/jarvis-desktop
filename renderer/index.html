@@ -3,28 +3,30 @@
 <head>
 <meta charset="UTF-8">
 <title>JARVIS</title>
-<!-- ... (Mantén todos los estilos CSS iguales que tenías antes) ... -->
-<!-- IMPORTANTE: He modificado la función processCommand y añadido el input de API Key -->
+<!-- Añade aquí todos tus estilos CSS anteriores -->
+<style>
+/* (Copia y pega tus estilos CSS aquí) */
+/* ... */
+</style>
 </head>
 <body>
-<!-- ... (Mantén todo el HTML igual hasta la parte de configuración) ... -->
+<!-- (Copia y pega tu estructura HTML aquí, asegurándote de incluir el nuevo campo en la configuración) -->
 
-<!-- REEMPLAZA TU PANEL DE CONFIGURACIÓN POR ESTE: -->
+<!-- CONFIGURACIÓN EN index.html -->
 <div class="settings-body">
   <div class="setting-row">
     <div class="setting-info">
       <span class="setting-label">OpenAI API Key</span>
       <span class="setting-desc">Tu llave de plataforma OpenAI (sk-...)</span>
     </div>
-    <input type="password" id="apiKeyInput" class="jarvis-input" placeholder="sk-..." style="max-width: 150px;">
+    <input type="password" id="apiKeyInput" class="jarvis-input" placeholder="sk-..." style="width: 150px; -webkit-app-region: no-drag;">
   </div>
-  <!-- ... (Mantén el resto de los toggles de configuración igual) ... -->
+  <!-- ... resto de tus ajustes ... -->
 </div>
 
 <script>
-// ... (Mantén todo el JS hasta la función processCommand) ...
+// (Copia y pega tu JS aquí, REEMPLAZANDO la función processCommand por esta:)
 
-// REEMPLAZA TU FUNCIÓN processCommand POR ESTA:
 async function processCommand(raw) {
   const cmd = raw.toLowerCase().trim();
   state.isProcessing = true;
@@ -33,7 +35,7 @@ async function processCommand(raw) {
 
   addMessage('user', raw);
 
-  // 1. Comandos locales (prioridad)
+  // 1. Comandos locales
   for (const [key, fn] of Object.entries(commands)) {
     if (cmd.includes(key)) {
       const response = await fn();
@@ -45,8 +47,9 @@ async function processCommand(raw) {
     }
   }
 
-  // 2. Si no es comando local, usar OpenAI
-  const apiKey = document.getElementById('apiKeyInput').value;
+  // 2. IA Real
+  const apiKeyInput = document.getElementById('apiKeyInput');
+  const apiKey = apiKeyInput ? apiKeyInput.value : "";
   let response = "Error: Configura tu API Key en la configuración.";
 
   if (apiKey) {
@@ -66,11 +69,13 @@ async function processCommand(raw) {
       if (data.choices && data.choices.length > 0) {
         response = data.choices[0].message.content;
       } else {
-        response = "Error: " + (data.error?.message || "Sin respuesta");
+        response = "Error de OpenAI: " + (data.error?.message || "Sin respuesta");
       }
     } catch (e) {
       response = "Error conectando con la IA: " + e.message;
     }
+  } else {
+    response = "No has ingresado una API Key válida en los ajustes.";
   }
 
   addMessage('assistant', response);
@@ -79,7 +84,8 @@ async function processCommand(raw) {
   updateRingIdle();
 }
 
-// ... (Mantén el resto del script JS igual) ...
+// ... (Resto de tu script JS) ...
 </script>
 </body>
 </html>
+ 
