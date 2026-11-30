@@ -8,10 +8,9 @@
     "dev": "electron .",
     "build": "electron-builder --win --x64",
     "build:portable": "electron-builder --win portable --x64",
-   "dist": "electron-builder --win"
+   "dist": "electron-builder --win --publish never"
   },
   "build": {
-   "publish":"never",
     "appId": "com.jarvis.desktop",
     "productName": "JARVIS",
     "copyright": "© 2026 JARVIS Assistant",
