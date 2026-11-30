@@ -48,9 +48,13 @@ async function processCommand(raw) {
   }
 
   // 2. IA Real
-<input type="password" id="apiKeyInput" class="jarvis-input" placeholder="sk-..." style="width: 150px; -webkit-app-region: no-drag; pointer-events: auto;" autofocus onload="this.focus();">
-  const apiKey = apiKeyInput ? apiKeyInput.value : "";
-  let response = "Error: Configura tu API Key en la configuración.";
+<input type="password" 
+       id="apiKeyInput" 
+       class="jarvis-input" 
+       placeholder="sk-..." 
+       style="width: 150px; -webkit-app-region: no-drag; pointer-events: auto; z-index: 9999;" 
+       autofocus 
+       onclick="this.focus();">
 
   if (apiKey) {
     try {
@@ -88,7 +92,12 @@ document.getElementById('apiKeyInput')?.addEventListener('input', (e) => {
   config.openaiKey = e.target.value;
   saveConfig();
 });
-// ... (Resto de tu script JS) ...
+window.addEventListener('load', () => {
+    const apiKeyInput = document.getElementById('apiKeyInput');
+    if (apiKeyInput) {
+        apiKeyInput.focus(); // Esto pone el cursor dentro del campo al abrir la ventana
+    }
+</function>// ... (Resto de tu script JS) ...
 </script>
 </body>
 </html>
