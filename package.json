@@ -11,6 +11,7 @@
    "dist": "electron-builder --win"
   },
   "build": {
+   "publish":"never",
     "appId": "com.jarvis.desktop",
     "productName": "JARVIS",
     "copyright": "© 2026 JARVIS Assistant",
