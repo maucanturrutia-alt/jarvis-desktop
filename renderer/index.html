@@ -28,7 +28,7 @@
 // (Copia y pega tu JS aquí, REEMPLAZANDO la función processCommand por esta:)
 
 async function processCommand(raw) {
-  const cmd = raw.toLowerCase().trim();
+ const apiKey = config.openaiKey || (document.getElementById('apiKeyInput')?.value || "");
   state.isProcessing = true;
   setRingState('processing');
   setPanelStatus('processing');
@@ -46,6 +46,10 @@ async function processCommand(raw) {
       return;
     }
   }
+  if (config.openaiKey) {
+  const el = document.getElementById('apiKeyInput');
+  if (el) el.value = config.openaiKey;
+}
 
   // 2. IA Real
 <input type="password" 
@@ -98,6 +102,10 @@ window.addEventListener('load', () => {
         apiKeyInput.focus(); // Esto pone el cursor dentro del campo al abrir la ventana
     }
 </function>// ... (Resto de tu script JS) ...
+  document.getElementById('apiKeyInput')?.addEventListener('input', (e) => {
+  config.openaiKey = e.target.value;
+  saveConfig();
+});
 </script>
 </body>
 </html>
